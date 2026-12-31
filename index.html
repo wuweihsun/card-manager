@@ -4,27 +4,34 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="名片管家" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>名片管家 — 本機離線 OCR 版</title>
-  <!-- 引入 Tesseract.js 進行純前端離線 OCR -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <meta name="theme-color" content="#f5efe6" />
+  <title>名片管家 — AI 視覺辨識版</title>
   <style>
     :root {
-      --bg: #f1f5f9;
-      --surface: rgba(255, 255, 255, 0.88);
-      --surface-solid: #ffffff;
-      --text: #0f172a;
-      --text-muted: #64748b;
-      --primary: #4f46e5;
-      --primary-hover: #4338ca;
-      --primary-soft: rgba(79, 70, 229, 0.1);
-      --danger: #ef4444;
-      --border: rgba(15, 23, 42, 0.08);
-      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
-      --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.08);
-      --shadow-lg: 0 20px 40px rgba(79, 70, 229, 0.22);
+      /* 大地色質感配色 */
+      --bg: #f5efe6;
+      --bg-gradient-1: #efe5d5;
+      --bg-gradient-2: #f8f4ee;
+      --surface: rgba(255, 252, 247, 0.88);
+      --surface-solid: #fffcf7;
+      --surface-muted: #ede6db;
+      --text: #2c2520;
+      --text-secondary: #5c5047;
+      --text-muted: #8a7c70;
+      --primary: #7c563f;        /* 暖陶土棕 */
+      --primary-dark: #5f402e;
+      --primary-soft: rgba(124, 86, 63, 0.12);
+      --accent: #6b7b65;         /* 鼠尾草綠 */
+      --accent-soft: rgba(107, 123, 101, 0.14);
+      --danger: #a94438;
+      --danger-soft: rgba(169, 68, 56, 0.1);
+      --border: rgba(44, 37, 32, 0.09);
+      --border-strong: rgba(44, 37, 32, 0.16);
+      --shadow-sm: 0 3px 12px rgba(44, 37, 32, 0.05);
+      --shadow-md: 0 12px 28px rgba(44, 37, 32, 0.09);
+      --shadow-lg: 0 16px 36px rgba(95, 64, 46, 0.28);
       --radius-lg: 22px;
       --radius-md: 16px;
       --radius-sm: 12px;
@@ -41,7 +48,11 @@
     body {
       margin: 0;
       padding: 0;
-      background: radial-gradient(circle at top right, #e0e7ff 0%, #f1f5f9 45%, #f8fafc 100%);
+      background:
+        radial-gradient(circle at 90% 0%, var(--bg-gradient-1) 0%, transparent 45%),
+        radial-gradient(circle at 0% 30%, #ebe1d2 0%, transparent 40%),
+        var(--bg-gradient-2);
+      background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
       padding-bottom: calc(96px + var(--safe-bottom));
@@ -52,9 +63,9 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(241, 245, 249, 0.78);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: rgba(245, 239, 230, 0.82);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
       border-bottom: 1px solid var(--border);
       padding: calc(var(--safe-top) + 12px) 18px 14px;
     }
@@ -69,33 +80,35 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 11px;
     }
 
     .brand-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #4f46e5, #6366f1);
-      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #8c6248, #5f402e);
+      color: #fffcf7;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 18px;
-      box-shadow: 0 6px 14px rgba(79, 70, 229, 0.28);
+      box-shadow: 0 6px 14px rgba(95, 64, 46, 0.24);
     }
 
     .header h1 {
       margin: 0;
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 800;
-      letter-spacing: -0.02em;
+      letter-spacing: 0.02em;
+      color: var(--text);
     }
 
     .header-subtitle {
       font-size: 11px;
       color: var(--text-muted);
       font-weight: 500;
+      letter-spacing: 0.03em;
     }
 
     .header-actions {
@@ -109,18 +122,19 @@
       border-radius: 50%;
       border: 1px solid var(--border);
       background: var(--surface-solid);
-      color: var(--text);
+      color: var(--text-secondary);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px;
+      font-size: 15px;
       cursor: pointer;
       box-shadow: var(--shadow-sm);
-      transition: transform 0.15s ease;
+      transition: transform 0.15s ease, background 0.2s ease;
     }
 
     .icon-btn:active {
       transform: scale(0.92);
+      background: var(--surface-muted);
     }
 
     /* 搜尋欄 */
@@ -134,8 +148,8 @@
       position: absolute;
       left: 14px;
       color: var(--text-muted);
-      width: 18px;
-      height: 18px;
+      width: 17px;
+      height: 17px;
       pointer-events: none;
     }
 
@@ -144,50 +158,57 @@
       padding: 11px 14px 11px 40px;
       border-radius: 14px;
       border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 252, 247, 0.92);
       font-size: 15px;
       color: var(--text);
       outline: none;
       transition: all 0.2s ease;
     }
 
+    .search-box input::placeholder {
+      color: var(--text-muted);
+    }
+
     .search-box input:focus {
-      background: #fff;
+      background: #fffcf7;
       border-color: var(--primary);
       box-shadow: 0 0 0 4px var(--primary-soft);
     }
 
-    /* 標籤篩選 */
+    /* 標籤篩選列 */
     .filter-row {
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding: 12px 18px 4px;
+      padding: 14px 18px 4px;
       scrollbar-width: none;
+      max-width: 680px;
+      margin: 0 auto;
     }
     .filter-row::-webkit-scrollbar { display: none; }
 
     .chip {
       flex-shrink: 0;
-      padding: 7px 14px;
+      padding: 7px 15px;
       border-radius: 999px;
       font-size: 13px;
       font-weight: 600;
       border: 1px solid var(--border);
       background: var(--surface-solid);
-      color: var(--text-muted);
+      color: var(--text-secondary);
       cursor: pointer;
       transition: all 0.2s ease;
+      box-shadow: 0 1px 4px rgba(44, 37, 32, 0.03);
     }
 
     .chip.active {
       background: var(--text);
-      color: #fff;
+      color: #fffcf7;
       border-color: var(--text);
-      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
+      box-shadow: 0 4px 12px rgba(44, 37, 32, 0.18);
     }
 
-    /* 名片清單 */
+    /* 主內容區 */
     .container {
       padding: 12px 18px;
       display: flex;
@@ -206,11 +227,31 @@
       padding: 0 4px;
     }
 
+    .api-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .api-badge.ready {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .api-badge.missing {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* 名片卡片 */
     .card {
       background: var(--surface);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(255, 252, 247, 0.95);
       border-radius: var(--radius-lg);
       padding: 14px;
       display: flex;
@@ -225,11 +266,11 @@
     }
 
     .card-thumb {
-      width: 96px;
+      width: 98px;
       height: 64px;
       border-radius: 12px;
       object-fit: cover;
-      background: #e2e8f0;
+      background: var(--surface-muted);
       flex-shrink: 0;
       border: 1px solid var(--border);
     }
@@ -262,16 +303,20 @@
     .card-tag {
       font-size: 11px;
       font-weight: 600;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 999px;
-      background: var(--primary-soft);
-      color: var(--primary);
       flex-shrink: 0;
     }
+    /* 不同分類使用柔和大地色區分 */
+    .tag-親友 { background: rgba(168, 118, 92, 0.15); color: #8c5a42; }
+    .tag-金融機構 { background: rgba(107, 123, 101, 0.16); color: #52634c; }
+    .tag-廠商 { background: rgba(138, 113, 82, 0.15); color: #6e583d; }
+    .tag-公司 { background: rgba(88, 98, 105, 0.14); color: #475259; }
+    .tag-其他 { background: rgba(138, 124, 112, 0.15); color: #6b5f55; }
 
     .card-company {
       font-size: 13px;
-      color: var(--text-muted);
+      color: var(--text-secondary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -279,19 +324,20 @@
 
     .card-phone {
       font-size: 12px;
-      color: #475569;
+      color: var(--text-muted);
       font-variant-numeric: tabular-nums;
     }
 
     /* 空狀態 */
     .empty-state {
       text-align: center;
-      padding: 60px 24px;
+      padding: 64px 24px;
       color: var(--text-muted);
     }
     .empty-state .emoji {
-      font-size: 48px;
+      font-size: 46px;
       margin-bottom: 12px;
+      opacity: 0.85;
     }
 
     /* 懸浮新增按鈕 */
@@ -299,14 +345,15 @@
       position: fixed;
       right: 20px;
       bottom: calc(20px + var(--safe-bottom));
-      height: 58px;
+      height: 56px;
       padding: 0 22px;
       border-radius: 999px;
       border: none;
-      background: linear-gradient(135deg, #4f46e5, #6366f1);
-      color: #fff;
-      font-size: 16px;
+      background: linear-gradient(135deg, #8c6248, #5f402e);
+      color: #fffcf7;
+      font-size: 15px;
       font-weight: 700;
+      letter-spacing: 0.03em;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -320,11 +367,11 @@
       transform: scale(0.94);
     }
 
-    /* 彈窗 Modal（iOS Bottom Sheet 風格） */
+    /* 彈窗 Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.45);
+      background: rgba(44, 37, 32, 0.42);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       z-index: 100;
@@ -342,13 +389,13 @@
       width: 100%;
       max-width: 600px;
       max-height: 92vh;
-      background: #f8fafc;
+      background: #f8f4ee;
       border-radius: 28px 28px 0 0;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.15);
-      animation: slideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 -10px 40px rgba(44, 37, 32, 0.18);
+      animation: slideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -357,7 +404,7 @@
     .modal-handle {
       width: 40px;
       height: 5px;
-      background: #cbd5e1;
+      background: #d5cbbd;
       border-radius: 999px;
       margin: 10px auto 4px;
     }
@@ -374,24 +421,25 @@
       margin: 0;
       font-size: 18px;
       font-weight: 700;
+      color: var(--text);
     }
 
     .modal-body {
-      padding: 16px 20px calc(24px + var(--safe-bottom));
+      padding: 16px 20px calc(26px + var(--safe-bottom));
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
 
-    /* 圖片上傳與 OCR 區塊 */
+    /* 圖片上傳區 */
     .photo-box {
       position: relative;
       width: 100%;
-      min-height: 170px;
+      min-height: 168px;
       border-radius: var(--radius-md);
-      border: 2px dashed #cbd5e1;
-      background: #fff;
+      border: 1.5px dashed #c8bcae;
+      background: var(--surface-solid);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -408,7 +456,7 @@
       max-height: 220px;
       object-fit: contain;
       display: block;
-      background: #0f172a;
+      background: #2c2520;
     }
 
     .photo-placeholder {
@@ -418,94 +466,53 @@
     }
 
     .photo-placeholder .icon {
-      font-size: 36px;
+      font-size: 34px;
       margin-bottom: 6px;
     }
 
-    .ocr-panel {
-      background: #fff;
+    /* AI 辨識面板 */
+    .ai-panel {
+      background: var(--surface-solid);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       box-shadow: var(--shadow-sm);
     }
 
-    .ocr-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .btn-ocr {
-      flex: 1;
-      padding: 11px 14px;
+    .btn-ai {
+      width: 100%;
+      padding: 12px 16px;
       border-radius: 12px;
       border: none;
-      background: linear-gradient(135deg, #0f172a, #334155);
-      color: #fff;
+      background: linear-gradient(135deg, #6b7b65, #52634c);
+      color: #fffcf7;
       font-size: 14px;
       font-weight: 700;
+      letter-spacing: 0.02em;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 7px;
+      transition: opacity 0.2s ease, transform 0.15s ease;
     }
 
-    .btn-ocr:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
+    .btn-ai:active { transform: scale(0.98); }
+    .btn-ai:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .progress-wrap {
-      display: none;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .progress-wrap.show { display: flex; }
-
-    .progress-bar-bg {
-      width: 100%;
-      height: 8px;
-      border-radius: 999px;
-      background: #e2e8f0;
-      overflow: hidden;
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #4f46e5, #06b6d4);
-      border-radius: 999px;
-      transition: width 0.2s ease;
-    }
-
-    .progress-text {
+    .ai-status {
       font-size: 12px;
       color: var(--text-muted);
-      display: flex;
-      justify-content: space-between;
+      text-align: center;
+      min-height: 16px;
     }
+    .ai-status.success { color: var(--accent); font-weight: 600; }
+    .ai-status.error { color: var(--danger); font-weight: 600; }
 
-    .raw-ocr-box {
-      display: none;
-      font-size: 12px;
-      background: #f1f5f9;
-      padding: 10px;
-      border-radius: 10px;
-      white-space: pre-wrap;
-      color: #334155;
-      max-height: 110px;
-      overflow-y: auto;
-      border: 1px solid var(--border);
-    }
-    .raw-ocr-box.show { display: block; }
-
-    /* 表單欄位 */
+    /* 表單 */
     .form-group {
       display: flex;
       flex-direction: column;
@@ -515,7 +522,7 @@
     .form-group label {
       font-size: 13px;
       font-weight: 600;
-      color: #334155;
+      color: var(--text-secondary);
       padding-left: 2px;
     }
 
@@ -526,7 +533,7 @@
       padding: 12px 14px;
       border-radius: 14px;
       border: 1px solid var(--border);
-      background: #fff;
+      background: var(--surface-solid);
       font-size: 15px;
       color: var(--text);
       outline: none;
@@ -551,38 +558,52 @@
       padding: 14px;
       border-radius: 14px;
       border: none;
-      background: var(--primary);
-      color: #fff;
-      font-size: 16px;
+      background: linear-gradient(135deg, #8c6248, #5f402e);
+      color: #fffcf7;
+      font-size: 15px;
       font-weight: 700;
+      letter-spacing: 0.03em;
       cursor: pointer;
-      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.25);
+      box-shadow: 0 8px 20px rgba(95, 64, 46, 0.22);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-solid);
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     .btn-danger {
       width: 100%;
       padding: 12px;
       border-radius: 14px;
-      border: 1px solid rgba(239, 68, 68, 0.25);
-      background: #fef2f2;
+      border: 1px solid rgba(169, 68, 56, 0.22);
+      background: var(--danger-soft);
       color: var(--danger);
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
     }
 
+    /* 詳情 */
     .action-links {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin: 8px 0;
+      margin: 4px 0;
     }
 
     .action-btn {
       padding: 12px;
       border-radius: 14px;
       background: var(--primary-soft);
-      color: var(--primary);
+      color: var(--primary-dark);
       text-decoration: none;
       font-weight: 700;
       font-size: 14px;
@@ -595,11 +616,11 @@
       max-height: 280px;
       object-fit: contain;
       border-radius: var(--radius-md);
-      background: #0f172a;
+      background: #2c2520;
     }
 
     .detail-row {
-      background: #fff;
+      background: var(--surface-solid);
       padding: 12px 14px;
       border-radius: 14px;
       border: 1px solid var(--border);
@@ -615,6 +636,20 @@
       font-size: 15px;
       font-weight: 500;
       word-break: break-all;
+      color: var(--text);
+    }
+
+    .tip-box {
+      background: var(--surface-muted);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+    .tip-box a {
+      color: var(--primary);
+      font-weight: 600;
     }
   </style>
 </head>
@@ -623,13 +658,14 @@
   <header class="header">
     <div class="header-top">
       <div class="brand">
-        <div class="brand-icon">🗂️</div>
+        <div class="brand-icon">📇</div>
         <div>
           <h1>名片管家</h1>
-          <div class="header-subtitle">本機離線 OCR 版・資料不外流</div>
+          <div class="header-subtitle">AI 視覺辨識・本機私密儲存</div>
         </div>
       </div>
       <div class="header-actions">
+        <button class="icon-btn" id="btnSettings" title="Gemini API 設定">⚙️</button>
         <button class="icon-btn" id="btnExport" title="匯出 JSON 備份">📤</button>
         <button class="icon-btn" id="btnImport" title="匯入 JSON 備份">📥</button>
         <input type="file" id="importFile" accept=".json" style="display:none" />
@@ -641,22 +677,23 @@
         <circle cx="11" cy="11" r="8"></circle>
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
       </svg>
-      <input type="search" id="searchInput" placeholder="搜尋姓名、公司、電話或註記..." />
+      <input type="search" id="searchInput" placeholder="搜尋姓名、公司、電話、地址或註記..." />
     </div>
   </header>
 
   <div class="filter-row" id="filterRow">
     <button class="chip active" data-tag="全部">全部</button>
-    <button class="chip" data-tag="客戶">客戶</button>
+    <button class="chip" data-tag="親友">親友</button>
+    <button class="chip" data-tag="金融機構">金融機構</button>
     <button class="chip" data-tag="廠商">廠商</button>
-    <button class="chip" data-tag="合作夥伴">合作夥伴</button>
-    <button class="chip" data-tag="個人">個人</button>
+    <button class="chip" data-tag="公司">公司</button>
+    <button class="chip" data-tag="其他">其他</button>
   </div>
 
   <main class="container">
     <div class="stats-bar">
       <span id="cardCount">共 0 張名片</span>
-      <span>儲存在本機 IndexedDB</span>
+      <span class="api-badge missing" id="apiBadge">⚙️ 尚未設定 API Key</span>
     </div>
     <div id="cardList" style="display:flex; flex-direction:column; gap:12px;"></div>
   </main>
@@ -680,29 +717,18 @@
           <div class="photo-placeholder" id="photoPlaceholder">
             <div class="icon">📷</div>
             <div style="font-weight:700; color:var(--text);">點擊拍照或選擇名片照片</div>
-            <div style="font-size:12px; margin-top:4px;">支援 iPhone 後鏡頭直拍</div>
+            <div style="font-size:12px; margin-top:4px;">上傳後可使用 AI 精準辨識填入欄位</div>
           </div>
           <img id="photoPreview" style="display:none;" alt="名片預覽" />
         </div>
-        <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" />
+        <input type="file" id="cameraInput" accept="image/*" style="display:none" />
 
-        <!-- 本機 OCR 控制面板 -->
-        <div class="ocr-panel">
-          <div class="ocr-row">
-            <button type="button" class="btn-ocr" id="btnRunOcr" disabled>
-              🔍 本機 OCR 辨識並帶入欄位
-            </button>
-          </div>
-          <div class="progress-wrap" id="ocrProgressWrap">
-            <div class="progress-text">
-              <span id="ocrStatus">準備中...</span>
-              <span id="ocrPercent">0%</span>
-            </div>
-            <div class="progress-bar-bg">
-              <div class="progress-bar-fill" id="ocrBar"></div>
-            </div>
-          </div>
-          <div class="raw-ocr-box" id="rawOcrBox"></div>
+        <!-- AI 辨識面板 -->
+        <div class="ai-panel">
+          <button type="button" class="btn-ai" id="btnRunAi" disabled>
+            ✨ AI 辨識並自動帶入欄位
+          </button>
+          <div class="ai-status" id="aiStatus">請先上傳名片照片</div>
         </div>
 
         <div class="form-row">
@@ -713,23 +739,24 @@
           <div class="form-group">
             <label>分類標籤</label>
             <select id="inputTag">
-              <option value="客戶">客戶</option>
+              <option value="親友">親友</option>
+              <option value="金融機構">金融機構</option>
               <option value="廠商">廠商</option>
-              <option value="合作夥伴">合作夥伴</option>
-              <option value="個人">個人</option>
+              <option value="公司">公司</option>
+              <option value="其他">其他</option>
             </select>
           </div>
         </div>
 
         <div class="form-group">
-          <label>公司名稱</label>
-          <input type="text" id="inputCompany" placeholder="例如：台積電股份有限公司" />
+          <label>公司 / 機構名稱</label>
+          <input type="text" id="inputCompany" placeholder="例如：國泰世華銀行 / 某某科技" />
         </div>
 
         <div class="form-row">
           <div class="form-group">
             <label>職稱</label>
-            <input type="text" id="inputTitle" placeholder="例如：專案經理" />
+            <input type="text" id="inputTitle" placeholder="例如：理財專員" />
           </div>
           <div class="form-group">
             <label>電話 / 手機</label>
@@ -743,8 +770,13 @@
         </div>
 
         <div class="form-group">
+          <label>地址</label>
+          <input type="text" id="inputAddress" placeholder="例如：台南市永康區..." />
+        </div>
+
+        <div class="form-group">
           <label>備註 / 註記</label>
-          <textarea id="inputNotes" rows="3" placeholder="例如：2026 展覽認識、對某產品有興趣..."></textarea>
+          <textarea id="inputNotes" rows="3" placeholder="例如：認識場合、統一編號、分機或往來事項..."></textarea>
         </div>
 
         <button class="btn-primary" id="btnSave">儲存名片</button>
@@ -764,16 +796,52 @@
     </div>
   </div>
 
+  <!-- 設定視窗（Gemini API Key） -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h2>AI 辨識設定</h2>
+        <button class="icon-btn" id="btnCloseSettings" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="tip-box">
+          你的 API Key 只會儲存在這支手機的瀏覽器本機空間（<code>localStorage</code>）中，不會上傳到任何第三方伺服器。<br /><br />
+          還沒申請過嗎？可前往 <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a> 免費建立一組 Gemini API Key。
+        </div>
+
+        <div class="form-group">
+          <label>Gemini API Key</label>
+          <input type="password" id="inputApiKey" placeholder="AIzaSy..." autocomplete="off" />
+        </div>
+
+        <div class="form-group">
+          <label>模型名稱（一般保持預設即可）</label>
+          <input type="text" id="inputModelName" placeholder="gemini-2.5-flash" />
+        </div>
+
+        <button class="btn-primary" id="btnSaveSettings">儲存設定</button>
+        <button class="btn-secondary" id="btnClearKey">清除 API Key</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    // IndexedDB 設定
+    // 資料庫與設定常數
     const DB_NAME = 'BusinessCardManagerDB';
     const DB_VERSION = 1;
     const STORE_NAME = 'cards';
+    const KEY_API = 'card_manager_gemini_api_key';
+    const KEY_MODEL = 'card_manager_gemini_model';
+    const DEFAULT_MODEL = 'gemini-2.5-flash';
+    const VALID_TAGS = ['親友', '金融機構', '廠商', '公司', '其他'];
+
     let db = null;
     let allCards = [];
     let currentTag = '全部';
     let currentImageData = '';
 
+    // IndexedDB 操作
     function openDB() {
       return new Promise((resolve, reject) => {
         const req = indexedDB.open(DB_NAME, DB_VERSION);
@@ -818,8 +886,8 @@
       });
     }
 
-    // 圖片壓縮
-    function compressImage(file, maxW = 1400, quality = 0.85) {
+    // 圖片壓縮（保留清晰度給 AI 辨識，同時節省空間）
+    function compressImage(file, maxW = 1280, quality = 0.82) {
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -844,63 +912,79 @@
       });
     }
 
-    // OCR 純文字智慧欄位萃取（正規表達式與啟發式規則）
-    function parseOcrText(rawText) {
-      const lines = rawText
-        .split(/\r?\n/)
-        .map(l => l.trim().replace(/\s{2,}/g, ' '))
-        .filter(l => l.length > 1);
+    // API Key 狀態顯示
+    function updateApiBadge() {
+      const hasKey = Boolean((localStorage.getItem(KEY_API) || '').trim());
+      const badge = document.getElementById('apiBadge');
+      if (hasKey) {
+        badge.className = 'api-badge ready';
+        badge.textContent = '✨ AI 辨識已就緒';
+      } else {
+        badge.className = 'api-badge missing';
+        badge.textContent = '⚙️ 點此設定 API Key';
+      }
+    }
 
-      let email = '';
-      let phone = '';
-      let company = '';
-      let title = '';
-      let name = '';
-
-      const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
-      const phoneRegex = /(\+?886[-\s]?)?(09\d{2}[-\s]?\d{3}[-\s]?\d{3}|\(?0\d{1,2}\)?[-\s]?\d{3,4}[-\s]?\d{4})/;
-      const companyKeywords = /(公司|企業|科技|實業|工業|集團|事務所|銀行|工作室|Ltd|Inc|Corp|Co\.|LLC)/i;
-      const titleKeywords = /(總經理|副總|協理|經理|副理|主任|專員|工程師|總監|顧問|董事長|執行長|負責人|業務|主管|Manager|Director|CEO|CTO|Engineer|Lead|Specialist)/i;
-
-      const remainingLines = [];
-
-      for (const line of lines) {
-        if (!email && emailRegex.test(line)) {
-          email = line.match(emailRegex)[0];
-        }
-        if (!phone && phoneRegex.test(line)) {
-          phone = line.match(phoneRegex)[0].trim();
-        }
-        if (!company && companyKeywords.test(line)) {
-          company = line;
-          continue;
-        }
-        if (!title && titleKeywords.test(line)) {
-          title = line;
-          continue;
-        }
-        if (!emailRegex.test(line) && !phoneRegex.test(line)) {
-          remainingLines.push(line);
-        }
+    // 呼叫 Gemini API 進行名片辨識
+    async function recognizeCardWithGemini(dataUrl) {
+      const apiKey = (localStorage.getItem(KEY_API) || '').trim();
+      const model = (localStorage.getItem(KEY_MODEL) || DEFAULT_MODEL).trim();
+      if (!apiKey) {
+        throw new Error('請先點擊右上角 ⚙️ 設定 Gemini API Key');
       }
 
-      // 猜測姓名：通常是最短的 2~4 個中文字，或沒有數字的第一行
-      const chineseNameLine = remainingLines.find(l => /^[\u4e00-\u9fa5]{2,4}$/.test(l.replace(/\s+/g, '')));
-      if (chineseNameLine) {
-        name = chineseNameLine.replace(/\s+/g, '');
-      } else if (remainingLines.length > 0) {
-        name = remainingLines[0].slice(0, 24);
+      const base64Data = dataUrl.split(',')[1];
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const prompt = `請仔細辨識這張名片圖片上的資訊，並嚴格以 JSON 格式回傳以下欄位（找不到的欄位請填空字串 ""）：
+- name: 姓名（繁體中文優先，若有英文名可放括號）
+- company: 公司或機構名稱
+- title: 職稱或部門
+- phone: 電話或手機號碼（若有多支可用 / 分隔，並保留分機）
+- email: 電子郵件
+- address: 地址
+- tag: 根據名片內容，從「親友」「金融機構」「廠商」「公司」「其他」中選擇最合適的一個分類
+- notes: 其他值得記錄的補充資訊（如統一編號、LINE ID、網站、傳真等，沒有則留空）`;
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              {
+                inlineData: {
+                  mimeType: 'image/jpeg',
+                  data: base64Data
+                }
+              }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.1
+          }
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `API 請求失敗 (${res.status})`);
       }
 
-      return { name, company, title, phone, email };
+      const json = await res.json();
+      const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      return JSON.parse(text);
     }
 
     // 渲染名片清單
     function renderList() {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       const filtered = allCards.filter(c => {
-        const matchTag = currentTag === '全部' || c.tag === currentTag;
-        const text = `${c.name} ${c.company} ${c.title} ${c.phone} ${c.email} ${c.notes}`.toLowerCase();
+        const cardTag = VALID_TAGS.includes(c.tag) ? c.tag : '其他';
+        const matchTag = currentTag === '全部' || cardTag === currentTag;
+        const text = `${c.name || ''} ${c.company || ''} ${c.title || ''} ${c.phone || ''} ${c.email || ''} ${c.address || ''} ${c.notes || ''}`.toLowerCase();
         return matchTag && (!q || text.includes(q));
       });
 
@@ -913,20 +997,23 @@
           <div class="empty-state">
             <div class="emoji">📇</div>
             <div style="font-weight:700; color:var(--text); margin-bottom:4px;">目前沒有符合的名片</div>
-            <div style="font-size:13px;">點擊右下角「＋ 新增名片」開始建立吧</div>
+            <div style="font-size:13px;">點擊右下角「＋ 新增名片」拍照並自動辨識</div>
           </div>`;
         return;
       }
 
       filtered.forEach(c => {
+        const tag = VALID_TAGS.includes(c.tag) ? c.tag : '其他';
         const el = document.createElement('div');
         el.className = 'card';
         el.innerHTML = `
-          ${c.image ? `<img class="card-thumb" src="${c.image}" alt="名片" />` : `<div class="card-thumb" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:22px;">🪪</div>`}
+          ${c.image
+            ? `<img class="card-thumb" src="${c.image}" alt="名片" />`
+            : `<div class="card-thumb" style="display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:22px;">🪪</div>`}
           <div class="card-info">
             <div class="card-name-row">
               <div class="card-name">${escapeHtml(c.name || '未命名聯絡人')}</div>
-              <span class="card-tag">${escapeHtml(c.tag || '客戶')}</span>
+              <span class="card-tag tag-${escapeHtml(tag)}">${escapeHtml(tag)}</span>
             </div>
             <div class="card-company">${escapeHtml([c.company, c.title].filter(Boolean).join(' · ') || '未填寫公司與職稱')}</div>
             <div class="card-phone">${escapeHtml(c.phone || c.email || '無聯絡方式')}</div>
@@ -938,11 +1025,12 @@
     }
 
     function escapeHtml(str = '') {
-      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
-    // 開啟詳情
+    // 檢視詳情
     function openDetail(card) {
+      const tag = VALID_TAGS.includes(card.tag) ? card.tag : '其他';
       document.getElementById('detailNameTitle').textContent = card.name || '名片詳情';
       const body = document.getElementById('detailContent');
       body.innerHTML = `
@@ -951,9 +1039,11 @@
           ${card.phone ? `<a class="action-btn" href="tel:${escapeHtml(card.phone)}">📞 撥打電話</a>` : `<span class="action-btn" style="opacity:0.4;">📞 無電話</span>`}
           ${card.email ? `<a class="action-btn" href="mailto:${escapeHtml(card.email)}">✉️ 寄送郵件</a>` : `<span class="action-btn" style="opacity:0.4;">✉️ 無信箱</span>`}
         </div>
+        <div class="detail-row"><div class="detail-label">分類標籤</div><div class="detail-val"><span class="card-tag tag-${escapeHtml(tag)}">${escapeHtml(tag)}</span></div></div>
         <div class="detail-row"><div class="detail-label">公司 / 職稱</div><div class="detail-val">${escapeHtml([card.company, card.title].filter(Boolean).join(' — ') || '—')}</div></div>
         <div class="detail-row"><div class="detail-label">電話</div><div class="detail-val">${escapeHtml(card.phone || '—')}</div></div>
         <div class="detail-row"><div class="detail-label">電子郵件</div><div class="detail-val">${escapeHtml(card.email || '—')}</div></div>
+        ${card.address ? `<div class="detail-row"><div class="detail-label">地址</div><div class="detail-val">${escapeHtml(card.address)}</div></div>` : ''}
         <div class="detail-row"><div class="detail-label">備註</div><div class="detail-val" style="white-space:pre-wrap;">${escapeHtml(card.notes || '無備註')}</div></div>
         <button class="btn-primary" id="btnEditCard">編輯這張名片</button>
         <button class="btn-danger" id="btnDeleteCard">刪除名片</button>
@@ -975,45 +1065,74 @@
       document.getElementById('detailModal').classList.add('open');
     }
 
-    // 開啟新增/編輯表單
+    // 開啟新增 / 編輯表單
     function openForm(card = null) {
       document.getElementById('formTitle').textContent = card ? '編輯名片' : '新增名片';
       document.getElementById('editId').value = card ? card.id : '';
       document.getElementById('inputName').value = card ? (card.name || '') : '';
-      document.getElementById('inputTag').value = card ? (card.tag || '客戶') : '客戶';
+      const tag = card && VALID_TAGS.includes(card.tag) ? card.tag : '公司';
+      document.getElementById('inputTag').value = tag;
       document.getElementById('inputCompany').value = card ? (card.company || '') : '';
       document.getElementById('inputTitle').value = card ? (card.title || '') : '';
       document.getElementById('inputPhone').value = card ? (card.phone || '') : '';
       document.getElementById('inputEmail').value = card ? (card.email || '') : '';
+      document.getElementById('inputAddress').value = card ? (card.address || '') : '';
       document.getElementById('inputNotes').value = card ? (card.notes || '') : '';
 
       currentImageData = card ? (card.image || '') : '';
       const preview = document.getElementById('photoPreview');
       const placeholder = document.getElementById('photoPlaceholder');
-      const btnOcr = document.getElementById('btnRunOcr');
+      const btnAi = document.getElementById('btnRunAi');
+      const status = document.getElementById('aiStatus');
+      status.className = 'ai-status';
 
       if (currentImageData) {
         preview.src = currentImageData;
         preview.style.display = 'block';
         placeholder.style.display = 'none';
-        btnOcr.disabled = false;
+        btnAi.disabled = false;
+        status.textContent = '點擊上方按鈕即可用 AI 重新辨識';
       } else {
         preview.style.display = 'none';
         placeholder.style.display = 'block';
-        btnOcr.disabled = true;
+        btnAi.disabled = true;
+        status.textContent = '請先上傳名片照片';
       }
 
-      document.getElementById('ocrProgressWrap').classList.remove('show');
-      document.getElementById('rawOcrBox').classList.remove('show');
-      document.getElementById('rawOcrBox').textContent = '';
-
       document.getElementById('formModal').classList.add('open');
+    }
+
+    // 開啟設定視窗
+    function openSettings() {
+      document.getElementById('inputApiKey').value = localStorage.getItem(KEY_API) || '';
+      document.getElementById('inputModelName').value = localStorage.getItem(KEY_MODEL) || DEFAULT_MODEL;
+      document.getElementById('settingsModal').classList.add('open');
     }
 
     // 綁定事件
     document.getElementById('btnAdd').onclick = () => openForm();
     document.getElementById('btnCloseForm').onclick = () => document.getElementById('formModal').classList.remove('open');
     document.getElementById('btnCloseDetail').onclick = () => document.getElementById('detailModal').classList.remove('open');
+    document.getElementById('btnSettings').onclick = openSettings;
+    document.getElementById('apiBadge').onclick = openSettings;
+    document.getElementById('btnCloseSettings').onclick = () => document.getElementById('settingsModal').classList.remove('open');
+
+    document.getElementById('btnSaveSettings').onclick = () => {
+      const key = document.getElementById('inputApiKey').value.trim();
+      const model = document.getElementById('inputModelName').value.trim() || DEFAULT_MODEL;
+      if (key) localStorage.setItem(KEY_API, key);
+      else localStorage.removeItem(KEY_API);
+      localStorage.setItem(KEY_MODEL, model);
+      updateApiBadge();
+      document.getElementById('settingsModal').classList.remove('open');
+      alert('設定已儲存於這支裝置的瀏覽器本機空間！');
+    };
+
+    document.getElementById('btnClearKey').onclick = () => {
+      localStorage.removeItem(KEY_API);
+      document.getElementById('inputApiKey').value = '';
+      updateApiBadge();
+    };
 
     document.getElementById('photoBox').onclick = () => document.getElementById('cameraInput').click();
     document.getElementById('cameraInput').onchange = async (e) => {
@@ -1023,54 +1142,57 @@
       document.getElementById('photoPreview').src = currentImageData;
       document.getElementById('photoPreview').style.display = 'block';
       document.getElementById('photoPlaceholder').style.display = 'none';
-      document.getElementById('btnRunOcr').disabled = false;
+      document.getElementById('btnRunAi').disabled = false;
+      const status = document.getElementById('aiStatus');
+      status.className = 'ai-status';
+      status.textContent = '照片已載入，點擊上方按鈕開始 AI 辨識';
+      e.target.value = '';
     };
 
-    // 執行本機 OCR 辨識
-    document.getElementById('btnRunOcr').onclick = async () => {
+    // 執行 Gemini AI 辨識
+    document.getElementById('btnRunAi').onclick = async () => {
       if (!currentImageData) return;
-      const btn = document.getElementById('btnRunOcr');
-      const progressWrap = document.getElementById('ocrProgressWrap');
-      const statusEl = document.getElementById('ocrStatus');
-      const percentEl = document.getElementById('ocrPercent');
-      const barEl = document.getElementById('ocrBar');
-      const rawBox = document.getElementById('rawOcrBox');
+      const btn = document.getElementById('btnRunAi');
+      const status = document.getElementById('aiStatus');
+
+      if (!(localStorage.getItem(KEY_API) || '').trim()) {
+        status.className = 'ai-status error';
+        status.textContent = '尚未設定 API Key，請先點右上角 ⚙️ 設定';
+        openSettings();
+        return;
+      }
 
       btn.disabled = true;
-      progressWrap.classList.add('show');
-      rawBox.classList.remove('show');
+      btn.textContent = '⏳ 正在透過 AI 辨識中...';
+      status.className = 'ai-status';
+      status.textContent = '分析名片內容中，通常只需 2～4 秒...';
 
       try {
-        const result = await Tesseract.recognize(currentImageData, 'chi_tra+eng', {
-          logger: (m) => {
-            if (m.status === 'loading tesseract core') statusEl.textContent = '載入 OCR 核心...';
-            else if (m.status === 'loading language traineddata') statusEl.textContent = '下載繁中/英文語言包...';
-            else if (m.status === 'recognizing text') statusEl.textContent = '正在本機辨識文字...';
-            else statusEl.textContent = m.status;
-            const pct = Math.round((m.progress || 0) * 100);
-            percentEl.textContent = pct + '%';
-            barEl.style.width = pct + '%';
-          }
-        });
+        const result = await recognizeCardWithGemini(currentImageData);
+        if (result.name) document.getElementById('inputName').value = result.name;
+        if (result.company) document.getElementById('inputCompany').value = result.company;
+        if (result.title) document.getElementById('inputTitle').value = result.title;
+        if (result.phone) document.getElementById('inputPhone').value = result.phone;
+        if (result.email) document.getElementById('inputEmail').value = result.email;
+        if (result.address) document.getElementById('inputAddress').value = result.address;
+        if (result.tag && VALID_TAGS.includes(result.tag)) {
+          document.getElementById('inputTag').value = result.tag;
+        }
+        if (result.notes) {
+          const existing = document.getElementById('inputNotes').value.trim();
+          document.getElementById('inputNotes').value = existing
+            ? `${existing}\n${result.notes}`
+            : result.notes;
+        }
 
-        const text = result.data.text || '';
-        rawBox.textContent = '【辨識原文】\n' + text.trim();
-        rawBox.classList.add('show');
-
-        const parsed = parseOcrText(text);
-        if (parsed.name && !document.getElementById('inputName').value) document.getElementById('inputName').value = parsed.name;
-        if (parsed.company && !document.getElementById('inputCompany').value) document.getElementById('inputCompany').value = parsed.company;
-        if (parsed.title && !document.getElementById('inputTitle').value) document.getElementById('inputTitle').value = parsed.title;
-        if (parsed.phone && !document.getElementById('inputPhone').value) document.getElementById('inputPhone').value = parsed.phone;
-        if (parsed.email && !document.getElementById('inputEmail').value) document.getElementById('inputEmail').value = parsed.email;
-
-        statusEl.textContent = '辨識完成！請確認帶入的欄位';
-        percentEl.textContent = '100%';
-        barEl.style.width = '100%';
+        status.className = 'ai-status success';
+        status.textContent = '✓ 辨識完成！請快速確認各欄位是否正確';
       } catch (err) {
-        statusEl.textContent = '辨識失敗：' + err.message;
+        status.className = 'ai-status error';
+        status.textContent = '辨識失敗：' + err.message;
       } finally {
         btn.disabled = false;
+        btn.textContent = '✨ AI 辨識並自動帶入欄位';
       }
     };
 
@@ -1085,6 +1207,7 @@
         title: document.getElementById('inputTitle').value.trim(),
         phone: document.getElementById('inputPhone').value.trim(),
         email: document.getElementById('inputEmail').value.trim(),
+        address: document.getElementById('inputAddress').value.trim(),
         notes: document.getElementById('inputNotes').value.trim(),
         image: currentImageData,
         updatedAt: Date.now()
@@ -1105,7 +1228,7 @@
       renderList();
     };
 
-    // 匯出與匯入備份
+    // 匯出 / 匯入 JSON 備份
     document.getElementById('btnExport').onclick = () => {
       const blob = new Blob([JSON.stringify(allCards, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1139,6 +1262,7 @@
 
     // 初始化
     (async () => {
+      updateApiBadge();
       db = await openDB();
       allCards = await loadCards();
       renderList();
